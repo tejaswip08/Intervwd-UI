@@ -12,7 +12,7 @@
               <div class="icon-container mr-3">
                 <v-icon color="white" size="24">mdi-account-details</v-icon>
               </div>
-              <span class="section-title">Self Assesment</span>
+              <span class="section-title">Self Assessment</span>
             </div>
 
             <v-divider class="mb-4 custom-divider" />

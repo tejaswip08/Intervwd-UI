@@ -16,6 +16,11 @@ const routes = [
     name: "ThirdPage",
     component: () => import("@/views/ThirdPage.vue"),
   },
+  {
+    path: "/fourth",
+    name: "FourthPage",
+    component: () => import("@/views/FourthPage.vue"),
+  },
 ];
 
 const router = createRouter({
