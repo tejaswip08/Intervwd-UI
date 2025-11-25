@@ -136,7 +136,6 @@
               </v-card>
             </div>
           </v-card>
-
           <!-- Evaluation Details Section -->
           <v-card
             v-if="hasEvaluationData"
@@ -210,44 +209,29 @@
               </div>
               <span class="section-title">Interview Transcript</span>
             </div>
+
             <v-divider class="mb-4 custom-divider" />
-            <div class="transcript-container">
+
+            <div class="transcript-chat-box">
               <div
-                v-for="(line, index) in item.transcript_text"
-                :key="index"
-                class="mb-4"
+                v-for="(line, idx) in mergeTranscript(item.transcript_text)"
+                :key="idx"
+                :class="[
+                  'chat-line',
+                  line.speaker.toLowerCase() === 'user'
+                    ? 'chat-me'
+                    : 'chat-interviewer',
+                ]"
               >
-                <v-card
-                  elevation="3"
-                  rounded="lg"
-                  class="pa-4 transcript-msg"
-                  :class="
-                    line.speaker === 'USER' ? 'me-msg' : 'interviewer-msg'
-                  "
-                >
-                  <div class="d-flex align-center mb-2">
-                    <v-avatar
-                      size="36"
-                      class="mr-3 text-white avatar-glow"
-                      :color="
-                        line.speaker === 'USER'
-                          ? 'blue-darken-2'
-                          : 'green-darken-2'
-                      "
-                    >
-                      {{ line.speaker === "USER" ? "U" : "A" }}
-                    </v-avatar>
-                    <div>
-                      <strong class="role-name">{{
-                        line.speaker === "USER" ? "Candidate" : "Assistant"
-                      }}</strong>
-                      <div class="role-time text-caption text-medium-emphasis">
-                        {{ formatTime(index) }}
-                      </div>
-                    </div>
-                  </div>
-                  <div class="message-content ml-10">{{ line.text }}</div>
-                </v-card>
+                <div class="chat-meta">
+                  {{
+                    line.speaker.toLowerCase() === "user" ? "ME" : "INTERVIEWER"
+                  }}
+                </div>
+
+                <div class="chat-bubble">
+                  {{ line.text }}
+                </div>
               </div>
             </div>
           </v-card>
@@ -346,7 +330,7 @@ export default {
           "https://ymyfc6k5s2.execute-api.us-east-1.amazonaws.com/Dev/GetCandidateAssessment",
           {
             command: "getCandidateAssessment",
-            user_assessment_url: "http://www.intervwd.com/in/Niranjan",
+            user_assessment_url: "http://www.intervwd.com/in/Akil Saji",
           }
         );
         this.item = response.data.data.items;
@@ -356,6 +340,30 @@ export default {
       } catch (err) {
         console.error("API Error:", err);
       }
+    },
+    mergeTranscript(transcript) {
+      const merged = [];
+      let current = null;
+      for (const line of transcript) {
+        if (line.text && line.text.includes('"interrupted"')) {
+          continue;
+        }
+        if (current && current.speaker === line.speaker) {
+          current.text += " " + line.text;
+        } else {
+          if (current) merged.push(current);
+          current = { ...line };
+        }
+      }
+      if (current) merged.push(current);
+      if (
+        merged.length > 0 &&
+        (merged[0].speaker === "USER" || merged[0].speaker === "user")
+      ) {
+        merged.shift();
+      }
+
+      return merged;
     },
     openResume() {
       if (this.resumeUrl) {
@@ -376,7 +384,6 @@ export default {
 </script>
 
 <style scoped>
-/* Your existing CSS styles remain the same */
 .main-bg {
   background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
 }
@@ -586,5 +593,68 @@ export default {
   .section-header .v-spacer {
     display: none;
   }
+}
+
+/* CHAT UI */
+.transcript-chat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 10px;
+}
+.transcript-chat-box::-webkit-scrollbar {
+  width: 6px;
+}
+.transcript-chat-box::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 10px;
+}
+.transcript-chat-box::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+.chat-line {
+  display: flex;
+  flex-direction: column;
+  max-width: 60%;
+}
+
+.chat-interviewer {
+  align-self: flex-start;
+}
+
+.chat-me {
+  align-self: flex-end;
+}
+
+.chat-meta {
+  font-size: 11px;
+  margin-bottom: 4px;
+  opacity: 0.7;
+  font-weight: 600;
+}
+
+.chat-bubble {
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.chat-interviewer .chat-bubble {
+  background-color: #eeeeee;
+  color: #000;
+  border-top-left-radius: 4px;
+}
+
+.chat-me .chat-bubble {
+  background-color: #1976d2;
+  color: white;
+  border-top-right-radius: 4px;
 }
 </style>
